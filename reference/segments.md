@@ -100,8 +100,51 @@ Each rule is `[field, [operator, value]]`:
 ["email", ["EndsWith", "@domain.tld"]]
 ```
 
-`filter_data` is an array of these rules. `field` can be a built-in field
-(`email`, `gender`, …) or any [custom field](subscribers.md#custom-fields).
+`filter_data` is an array of these rules. `field` is one of the built-in
+fields below, `birthday`, or any [custom field](subscribers.md#custom-fields)
+(such as `gender` in the examples).
+
+### Built-in fields
+
+> **Verified behaviour (2026-12-03)**
+
+| Field | Kind | Holds |
+|---|---|---|
+| `email` | text | The address. A rule on it holds personal data. |
+| `is_unsubscribed` | `0` / `1` | Whether the contact is unsubscribed. |
+| `last_ip` | text | IP address of the contact's last update. |
+| `last_method` | text | How the contact was last updated. |
+| `last_response_code` | number | Delivery code of the last email (see [delivery codes](../errors.md#delivery--smtp-response-codes-last_response_code)). |
+| `last_response_at` | date-time | When the last delivery response came. |
+| `created_at` | date-time | When the contact was added. |
+| `modified_at` | date-time | When the contact's data last changed. |
+| `subscribed_at` | date-time | When the subscription became active. |
+| `unsubscribed_at` | date-time | When the contact unsubscribed. |
+| `deleted_at` | date-time | When the contact was deleted. |
+| `last_open_at` | date-time | When the contact last opened an email. |
+| `last_click_at` | date-time | When the contact last clicked a link. |
+| `total_opens` | number | Lifetime opens. |
+| `total_clicks` | number | Lifetime clicks. |
+
+`birthday` is always available too, stored like a custom field. There is no
+built-in language field — an account that segments by language does it with a
+custom field.
+
+### Rule values
+
+- A value is always a **string** (another type answers `203`).
+- **Dates are absolute**: `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`. There is no
+  relative form such as "90 days ago" — compute the date when you write the
+  rule, and rewrite the rule to move it.
+- Text compares **case-insensitively**; a numeric value compares as a number.
+- **`LessThan`, `LessThanEqual`, `NotEqual` and `DoesNotContain` also match a
+  contact whose field is empty.** `["last_open_at", ["LessThan", "2026-09-04"]]`
+  takes contacts who last opened before 4 September 2026 **and those who never
+  opened**. `Equal` with `""` matches empty fields.
+
+> **Verified (2026-12-03, live account)** — a segment with the rule
+> `["last_open_at", ["GreaterThanEqual", "2026-09-04"]]` (opened on or after
+> 4 September 2026) was accepted and stored with its rule.
 
 ### Filter operators
 
@@ -117,6 +160,8 @@ Each rule is `[field, [operator, value]]`:
 | `LessThanEqual` | `≤` value. |
 | `GreaterThanEqual` | `≥` value. |
 | `GreaterThan` | `>` value. |
+
+Every operator works on every field, text, number or date alike.
 
 > **Gotcha**
 > Using a field that doesn't exist returns code `217` ("Unknown column in filter
