@@ -81,6 +81,17 @@ returns HTTP `429`. See [Conventions → rate limits](../conventions.md#rate-lim
 
 ---
 
+## An account may run its own copy of a script
+
+> **Gotcha**
+> Smaily's web server serves a **custom copy of an API script** for an account
+> that has one, in place of the standard script (verified behaviour,
+> 2026-12-03). Behaviour documented here is the standard
+> script's; an account with a custom copy may answer differently. Which
+> accounts have one is not visible through the API.
+
+---
+
 ## `offset` is a page index, not a row offset
 
 > **Gotcha**
