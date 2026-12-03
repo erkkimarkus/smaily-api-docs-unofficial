@@ -36,7 +36,7 @@ workflow's filters and delays** — it sends immediately.
 | `from` | object | No | Sender: `{ "email": "...", "name": "..." }` — both required when `from` is sent; its domain must be verified (else `203`). Defaults to each message's own sender. |
 | `reply_to` | object | No | Reply-To: `{ "email": "..." }`. Defaults to the From address. |
 | `context` | object | No | Key-value variables for template personalization. Values are sent as text; a nested object or array becomes `""`. The key `sys` is reserved (`203`). **Shared across the whole `to` batch** — there is no per-recipient context; for individual personalization, make one call per recipient. **In practice there is no limit** on the number of keys or the size of `context` (verified by the product owner). |
-| `attachments` | array | No | Attachment objects: either `{ "content": <base64>, "filename": "..." }` **or** `{ "url": "https://...", "filename": "..." }` — one of `content`/`url` per attachment, not both. Max request body 64 MB. |
+| `attachments` | array | No | **Available only where Smaily has switched the attachments feature on for the account** — elsewhere any attachment answers `203` "Attachments feature is not enabled" (verified behaviour, 2026-12-03). Attachment objects: either `{ "content": <base64>, "filename": "..." }` **or** `{ "url": "https://...", "filename": "..." }` — one of `content`/`url` per attachment, not both. Max request body 64 MB. |
 
 ### Request
 
