@@ -319,6 +319,20 @@ personalization and [segment rules](segments.md).
   persist account-wide once created.
 - Fields auto-created via the API show up in the Smaily UI like any other field.
 
+### Delete custom fields (`lists/fields/delete.php`, undocumented)
+
+> **Verified behaviour (2026-12-03)** — absent from Smaily's own pages.
+
+```
+POST /api/lists/fields/delete.php
+```
+
+Body: a JSON array of custom-field names. **Erases those fields' values from
+every contact** and drops the fields from the account's field list — not
+reversible. Unknown names are ignored. Answers: success with the body `null`
+(no `101`); nothing valid to delete → HTTP `400`; not a JSON array → code `203`;
+not a `POST` → code `201`.
+
 ---
 
 *Source: based on <https://smaily.com/help/api/subscribers-2/create-and-update-subscribers/>, <https://smaily.com/help/api/subscribers-2/get-a-subscriber/>, <https://smaily.com/help/api/subscribers-2/opt-in-subscribers/>, <https://smaily.com/help/api/subscribers-2/forget-subscribers/>, and <https://smaily.com/help/api/segments/list-subscribers-of-a-segment/>. Batch single-`101`, client-timeout, slow-batch, and unlimited-custom-field behavior verified by the product owner.*

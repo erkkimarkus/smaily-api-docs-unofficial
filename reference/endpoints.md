@@ -14,6 +14,7 @@ afternoon guessing script names.
 |---|---|---|
 | `contact.php` | `GET` / `POST` | [Get](subscribers.md#get-a-subscriber) / [create-update](subscribers.md#create--update) subscribers (single + batch), [list a segment's subscribers](subscribers.md#list-subscribers-of-a-segment). |
 | `contact/forget.php` | `POST` | [Forget subscriber(s)](subscribers.md#forget-subscribers) (GDPR erase). |
+| `lists/fields/delete.php` | `POST` | [Delete custom fields](subscribers.md#delete-custom-fields-listsfieldsdeletephp-undocumented) from every contact. Undocumented officially; verified behaviour 2026-12-03. |
 | `list.php` | `GET` / `POST` | [List](segments.md#list-segments) / [create-update](segments.md#create--update-a-segment) segments. "List" means *segment*. |
 | `campaign.php` | `GET` / `POST` | [List campaigns](campaigns.md#list-campaigns), [statistics](campaigns.md#campaign-statistics) (`?id=N`), [launch](campaigns.md#launch-a-campaign). **Regular campaigns only** — see [what the list does not contain](campaigns.md#what-the-list-does-not-contain). |
 | `segments.php` | `GET` / `POST` / `DELETE` | JSON segment API: list with rules, create/update, **delete** ([Segments](segments.md#the-json-segment-api-segmentsphp-undocumented)). Undocumented officially; verified behaviour 2026-12-03. |
