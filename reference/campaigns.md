@@ -160,11 +160,6 @@ The `id` is the new campaign — keep it to pull [statistics](#campaign-statisti
 exactly `YYYY-MM-DD HH:MM:SS`) · `211` unverified From domain · `212` launch
 failed. See [Errors](../errors.md).
 
-> **Gotcha — a remote `html` that fails answers `212`, not `209`**
-> `209` is only for a value that is not a URL at all. A URL that answers
-> anything but `200` fails inside the launch as `212` "Launch failed with error
-> - Failed to fetch remote content with HTTP status code …".
-
 ---
 
 ## Campaign statistics
