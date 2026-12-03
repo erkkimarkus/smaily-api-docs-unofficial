@@ -51,8 +51,8 @@ for a row limit.
 > minutes. Smaller batches keep each request's latency bounded and make retries
 > cheap. (Our own production sync uses batches of 100.)
 
-For the separate **forget** operation, the docs allow up to **10,000 emails per
-batch** — that endpoint is lighter. See
+For the separate **forget** operation, the official docs suggest up to **10,000
+emails per batch** (the API enforces no limit) — that endpoint is lighter. See
 [Forget subscribers](../reference/subscribers.md#forget-subscribers).
 
 ---

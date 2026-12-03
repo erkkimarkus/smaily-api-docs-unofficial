@@ -26,9 +26,11 @@ Creates a subscriber if the email is new, or updates the existing one (upsert).
 Idempotent on `email`.
 
 > **Note**
-> This endpoint does **not** trigger automation workflows. To enroll a contact
-> into a "form submitted" / "subscriber opted-in" workflow, use
-> [Opt-in](#opt-in-subscribers) or [Trigger automation](automations.md).
+> This endpoint fires the account's **"subscriber modified"** automations for
+> every contact whose data it changes (verified behaviour, 2026-12-03). It
+> does **not** fire "form submitted" or "subscriber opted-in" workflows — to
+> enroll a contact into one of those, use [Opt-in](#opt-in-subscribers) or
+> [Trigger automation](automations.md).
 
 ### Parameters
 
@@ -90,8 +92,10 @@ curl -X POST -u "${USERNAME}:${PASSWORD}" \
 
 ### Common codes
 
-`101` OK · `204` invalid email · `207` missing required field (`email`). Full
-table in [Errors](../errors.md).
+`101` OK · `203` no valid address in the request, or a body that mixes a
+single object with an array · `500` internal failure. An invalid address inside
+a batch is **skipped silently** — it never answers `204`. Full table in
+[Errors](../errors.md).
 
 ---
 
@@ -139,7 +143,10 @@ A subscriber object. Core fields:
 > Timestamps here are `YYYY-MM-DD HH:MM:SS` in **Europe/Tallinn** — see
 > [Conventions → Dates](../conventions.md#dates-timezone--encoding).
 
-If the email isn't found, you get code `206`.
+If the email isn't found, you get code `206` (a deleted contact is not found
+either). The record leaves out `is_deleted`, `last_ip` and `last_method`; a date
+that was never set answers `0000-00-00 00:00:00`, and an unset count `"0"`.
+A `GET` with neither `email` nor `list` answers code `400` "Bad request".
 
 ---
 
@@ -157,9 +164,9 @@ by email.
 | Parameter | Required | Default | Description |
 |---|---|---|---|
 | `list` | Yes | — | Segment ID (from [List segments](segments.md#list-segments)). |
-| `offset` | No | `0` | **Page index** (not record offset). `0` → records 0–25,000; `1` → 25,001–50,000; etc. |
-| `limit` | No | `25000` | Subscribers per request. **Capped at 25,000.** |
-| `fields` | No | all | Restrict returned fields. `email` is always included. |
+| `offset` | No | `0` | **Page index** (not record offset); a page is `limit` records. With the default `limit`, `0` → records 1–25,000, `1` → 25,001–50,000. |
+| `limit` | No | `25000` | Subscribers per page. **Capped at 25,000**; `0` means 25,000; negative → `207`. |
+| `fields` | No | all | Comma-separated field names to return. `email` is always included. |
 
 ### Request
 
@@ -173,7 +180,7 @@ curl -X GET -u "${USERNAME}:${PASSWORD}" \
 A JSON array of subscriber objects (same field set as [Get a subscriber](#get-a-subscriber)).
 
 > **Gotcha**
-> `offset` is a **page index of 25,000-record pages**, not a row offset. To walk a
+> `offset` is a **page index of `limit`-record pages**, not a row offset. To walk a
 > large segment, increment `offset` by 1 each call until you get fewer than
 > `limit` records back. See [pagination](../conventions.md#pagination).
 
@@ -248,8 +255,15 @@ curl -X POST -u "${USERNAME}:${PASSWORD}" \
 ```
 
 > **Note**
-> For large erasures, call in **batches** to avoid request timeouts — the docs
-> recommend **up to 10,000 subscribers per batch**.
+> For large erasures, call in **batches** to avoid request timeouts — the
+> official docs recommend **up to 10,000 subscribers per batch**; the API
+> enforces no limit of its own.
+
+Verified behaviour (2026-12-03): forgetting also deletes the contacts'
+**queued messages** and their email-change history; a form-encoded body is
+accepted too; a database lock timeout answers HTTP `503` with code `503` (safe
+to retry), any other failure HTTP `500` with code `500`; a non-`POST` answers
+`201`; a body that is not a list of strings answers `203`.
 
 > **Forget vs. delete vs. unsubscribe**
 > - `is_unsubscribed: 1` (on `contact.php`) — keeps the contact, stops mailing them.

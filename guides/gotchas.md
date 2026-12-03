@@ -175,11 +175,13 @@ pass as `list` to `contact.php?list=` and to campaign launch.
 
 ---
 
-## `contact.php` doesn't trigger automations
+## `contact.php` fires "subscriber modified" automations only
 
 > **Gotcha**
-> Creating/updating a contact via `contact.php` does **not** fire automation
-> workflows.
+> Creating/updating a contact via `contact.php` fires the account's
+> **"subscriber modified"** automations for every contact whose data changed
+> (verified behaviour, 2026-12-03) — a bulk sync can start them in bulk. It
+> does **not** fire "form submitted" or "opted-in" workflows.
 
 To enroll a contact into a workflow (welcome series, double opt-in), use
 [`autoresponder.php`](../reference/automations.md#trigger-a-workflow) /
