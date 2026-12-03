@@ -26,14 +26,15 @@ GET /api/history.php
 |---|---|---|---|
 | `since_seq_id` | one of these | — | Return only actions **after** this sequence number (the cursor). Requires `limit`. |
 | `start_at` / `end_at` | one of these | — | Time window as **UNIX timestamps in UTC**. Mutually exclusive with `since_seq_id`. |
-| `offset` | No | `0` | Page **number**, not a row offset: page `0` is actions 1–10 000, page `1` is 10 001–20 000, **whatever `limit` says**. **Incompatible with `since_seq_id`** (use it only with date windows). |
-| `limit` | No (**yes** with `since_seq_id`) | — | Max results per request. **Capped at 10,000.** |
-| `actions` | No | all | Filter to specific action types, **comma-separated** (`actions=click,view`; see below). |
+| `offset` | No | `0` | Page **number**, not a row offset; a page is `limit` rows (`limit=100&offset=1` is rows 101–200). Ignored without `limit`. **Incompatible with `since_seq_id`** (use it only with date windows). |
+| `limit` | No (**yes** with `since_seq_id`) | none | Max results per request. **Capped at 10,000**; less than `1` → `203`. A date window **without `limit` returns every row** in the window. |
+| `actions` | No | all | Filter to specific action types, **comma-separated** (`actions=click,view`; see below). An unknown type is dropped silently; if none is left, every type is returned. |
+| `modify_fields` | No | all | Comma-separated field names: narrows the `value` of `modify` rows to those fields. |
 
 ### Action types
 
-`bounce`, `click`, `complaint`, `create`, `delete`, `modify`, `optin`, `optout`,
-`send`, `view`.
+`bounce`, `cancel`, `click`, `complaint`, `create`, `delete`, `modify`, `optin`,
+`optout`, `send`, `view`.
 
 > **Tip**
 > For engagement sync you usually want `send`, `view`, `click`, `bounce`,
@@ -54,7 +55,7 @@ A JSON array of action objects:
 | `campaign_id` | The campaign that produced the action. Regular campaigns, workflow sends and A/B campaigns **share one id sequence** — see [Resolving `campaign_id`](#resolving-campaign_id). |
 | `campaign_name` | Its name, already resolved in the row. For A/B campaigns one id carries **two** names — see [Detecting an A/B send](#detecting-an-ab-send). |
 | `action` | One of the action types above. |
-| `value` | Context-dependent: SMTP code for `bounce`, clicked **URL** for `click`, device/OS/IP for `view`, etc. |
+| `value` | Context-dependent, always a string: the SMTP status code for `bounce`, the clicked **URL** for `click`, `key=value;` pairs for `view` (device/OS/IP) and for `modify` (the contact's fields, `email` and `birthday` first), `""` when empty. |
 
 Example shape:
 
@@ -157,7 +158,7 @@ a request states one or the other, and the answer differs between them.
 | Rows carry `seq_id` | yes | **no** |
 | Ordered by | `seq_id` | `time` |
 | `limit` | required | optional |
-| `offset` | not allowed | page number (10 000 rows a page) |
+| `offset` | not allowed | page number (`limit` rows a page) |
 
 What follows from that:
 
@@ -168,12 +169,15 @@ What follows from that:
 - **Next window from the last one's end.** Rows are timed to the second in
   **Europe/Tallinn local time**, while `start_at`/`end_at` are **UTC** Unix
   seconds, and several rows can share one second.
-- **`end_at` inclusivity is not documented.** Choose a boundary rule that cannot
-  skip a row (for example, the next window starts at the previous `end_at + 1`
-  with the previous `end_at` in the past), and say which rule you rely on.
-- **Paging with `offset` is by 10 000-row pages.** A smaller `limit` with
-  `offset=1` skips everything between `limit` and row 10 001, so page a window
-  with `limit=10000` or not at all.
+- **Both ends are inclusive** (verified behaviour, 2026-12-03): a row logged
+  exactly at `start_at` or at `end_at` is in the window, so the next window can
+  start at the previous `end_at + 1`. `end_at` must be greater than `start_at`,
+  and both at most `4294967295`.
+- **The window selects by the time a row was logged**, while the row's `time`
+  is when the action happened; the two can differ, so a row's `time` may fall
+  outside the window you asked for.
+- **Paging with `offset` is by `limit`-row pages**: `limit=1000&offset=1` is
+  rows 1 001–2 000 of the window.
 
 The per-message log behaves differently: there `seq_id` is returned on every row
 (see [Messages → Message action log](messages.md#message-action-log)).
@@ -198,8 +202,10 @@ model and 30-day window. See [Messages → Message action log](messages.md#messa
 
 ## Common codes
 
-`223` missing start/end date (when not using `since_seq_id`) · `224` end date
-before start. See [Errors](../errors.md).
+Every validation failure answers code `203` "Invalid data submitted - …", with a
+message naming the problem (no window and no cursor, both, `limit` missing with
+`since_seq_id`, `offset` with `since_seq_id`, `end_at` not after `start_at`, an
+empty parameter). Codes `223`/`224` are not sent. See [Errors](../errors.md).
 
 ---
 
