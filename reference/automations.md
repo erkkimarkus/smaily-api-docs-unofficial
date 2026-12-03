@@ -206,8 +206,8 @@ So an unknown `campaign_id` from `history.php` is resolved in two steps:
    HTTP 200 with `{"code":216,...}`.
 2. `GET /api/workflows.php` — match `id == N` for workflow sends.
 
-Some ids resolve in **neither** — A/B split-test campaigns are exposed by no
-discovered endpoint. See
+Some ids resolve in **neither** — A/B split-test campaigns; those resolve with
+`GET /api/split.php?id=N` ([A/B tests](ab-tests.md)). See
 [Campaigns → what the list does not contain](campaigns.md#what-the-list-does-not-contain).
 
 > **Note**

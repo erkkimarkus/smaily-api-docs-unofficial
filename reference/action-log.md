@@ -94,7 +94,7 @@ statistics. That lookup is not always possible:
 > |---|---|
 > | Regular campaign | [`GET campaign.php?id=N`](campaigns.md#campaign-statistics) |
 > | Workflow / autoresponder send | [`GET workflows.php`](automations.md#list-workflows-undocumented), match on `id` |
-> | A/B split-test campaign | **nothing** — no discovered endpoint exposes them |
+> | A/B split-test campaign | [`GET split.php?id=N`](ab-tests.md#ab-test-statistics) (verified behaviour, 2026-12-03) |
 
 `campaign.php?id=N` answers HTTP 200 with `{"code":216,...}` for anything it
 doesn't own, so `216` means "not a regular campaign", not "unknown id". See
@@ -106,7 +106,9 @@ doesn't own, so `216` means "not a regular campaign", not "unknown id". See
 > For an A/B split-test campaign the **same** `campaign_id` appears with **two
 > different `campaign_name` values**, split roughly 50/50 across its rows.
 
-Since A/B campaigns can't be looked up anywhere, this is the usable detector:
+The API divides the audience evenly between the versions, so an A/B
+test with *N* versions shows *N* names at about 1/*N* each. This detector
+works without a lookup:
 group rows by `campaign_id` and count distinct `campaign_name` — more than one
 name means an A/B send, and the names are the variants. A regular campaign or a
 workflow send yields exactly one name per id.

@@ -270,8 +270,8 @@ HTTP 200) while being perfectly real. Read `216` as **"not a regular
 campaign"**, then fall through:
 
 - workflow sends → [`workflows.php`](../reference/automations.md#list-workflows-undocumented);
-- A/B campaigns → nowhere; no discovered endpoint exposes them. Detect them
-  instead — the same `campaign_id` carries **two different `campaign_name`
+- A/B campaigns → [`split.php?id=N`](../reference/ab-tests.md). They can also be
+  detected in the log — the same `campaign_id` carries **two different `campaign_name`
   values** in a ~50/50 split across its action-log rows. See
   [Action log → detecting an A/B send](../reference/action-log.md#detecting-an-ab-send).
 

@@ -66,6 +66,7 @@ All requests must use HTTPS. Plain HTTP is redirected and the request fails.
 - [Automations](reference/automations.md) — list workflows (`autoresponder.php` and the undocumented `workflows.php`), trigger a workflow.
 - [Messages](reference/messages.md) — transactional `send`, message action log.
 - [Campaigns](reference/campaigns.md) — list, launch, statistics, unsubscribe a recipient.
+- [A/B tests](reference/ab-tests.md) — list, statistics, create (`split.php`); there is no winner.
 - [Action log](reference/action-log.md) — the pull-based engagement event stream.
 
 ### Guides

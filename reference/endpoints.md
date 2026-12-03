@@ -16,6 +16,7 @@ afternoon guessing script names.
 | `contact/forget.php` | `POST` | [Forget subscriber(s)](subscribers.md#forget-subscribers) (GDPR erase). |
 | `list.php` | `GET` / `POST` | [List](segments.md#list-segments) / [create-update](segments.md#create--update-a-segment) segments. "List" means *segment*. |
 | `campaign.php` | `GET` / `POST` | [List campaigns](campaigns.md#list-campaigns), [statistics](campaigns.md#campaign-statistics) (`?id=N`), [launch](campaigns.md#launch-a-campaign). **Regular campaigns only** — see [what the list does not contain](campaigns.md#what-the-list-does-not-contain). |
+| `split.php` | `GET` / `POST` | [List A/B tests](ab-tests.md#list-ab-tests), [statistics](ab-tests.md#ab-test-statistics) (`?id=N`), [create](ab-tests.md#create-an-ab-test). verified behaviour 2026-12-03; there is no winner step. |
 | `unsubscribe.php` | `POST` | [Unsubscribe a recipient](campaigns.md#unsubscribe-a-recipient) with campaign attribution. |
 | `autoresponder.php` | `GET` / `POST` | [List automation workflows](automations.md#list-automation-workflows) (with their sections/templates) / [enroll contacts](automations.md#trigger-a-workflow), [opt-in](subscribers.md#opt-in-subscribers). |
 | `workflows.php` | `GET` | [List workflows](automations.md#list-workflows-undocumented) — id, title, trigger type, enabled flag. **Undocumented officially**; verified 2026-08-06. |

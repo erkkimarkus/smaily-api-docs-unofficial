@@ -37,7 +37,7 @@ A successful write returns:
 | **210** | Invalid due date provided (empty or wrong format). | Use `YYYY-MM-DD HH:MM:SS` (Europe/Tallinn). |
 | **211** | Domain of From address is unverified (`campaign.php`, `split.php`). On `message/send.php`, **not enough credit** (credit-plan accounts); an unverified From domain there answers `203`. | Verify the sending domain, or top up credit. |
 | **212** | Launch failed with error (campaign / A/B test error). | A general launch failure; check campaign config. |
-| **213** | Invalid win date provided (A/B test). | Fix the A/B-test win date. |
+| **213** | Invalid win date provided (A/B test). | Fix the A/B-test win date. (`win_at` is required but has no effect — [A/B tests](reference/ab-tests.md).) |
 | **214** | Invalid winning condition provided. | Use a supported A/B winning condition. |
 | **215** | Invalid campaign ID provided. | Check the campaign `id`. |
 | **216** | Could not find campaign matching provided ID. | The id is not a **regular** campaign — see [the 216 note](#code-216--not-a-regular-campaign) before concluding it doesn't exist. |
@@ -85,7 +85,8 @@ HTTP/1.1 200 OK
   only, like most Smaily errors.
 - `216` does **not** prove the id is unused. `campaign.php` only knows *regular*
   campaigns; workflow/autoresponder sends and A/B split-test campaigns share the
-  same numeric id sequence but are absent from it. See
+  same numeric id sequence but are absent from it (they resolve through
+  `workflows.php` and [`split.php`](reference/ab-tests.md)). See
   [Campaigns → what the list does not contain](reference/campaigns.md#what-the-list-does-not-contain).
 - On `216`, fall through to
   [`workflows.php`](reference/automations.md#list-workflows-undocumented) before

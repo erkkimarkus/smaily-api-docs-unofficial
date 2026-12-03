@@ -71,13 +71,15 @@ A JSON array of campaign objects:
 >
 > - **Workflow / autoresponder sends** — resolvable instead via
 >   [`workflows.php`](automations.md#list-workflows-undocumented).
-> - **A/B split-test campaigns** — no discovered endpoint exposes them at all.
+> - **A/B split-test campaigns** — listed and read by [`split.php`](ab-tests.md)
+>   instead (verified behaviour, 2026-12-03).
 
 Practical consequence: a `campaign_id` you see in the
 [action log](action-log.md) is **not** guaranteed to be findable here. Treat
 `216 Could not find campaign matching provided ID` as "not a regular campaign",
-not as "does not exist", and fall through to `workflows.php` before giving up.
-A/B sends can still be *detected* — see
+not as "does not exist", and fall through to `workflows.php` and
+[`split.php`](ab-tests.md) before giving up. A/B sends can also be *detected*
+in the log — see
 [Action log → detecting an A/B send](action-log.md#detecting-an-ab-send).
 
 ---
