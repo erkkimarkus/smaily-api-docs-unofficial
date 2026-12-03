@@ -62,6 +62,8 @@ Authorization: Basic base64("username:password")
   against such an account. Verified live 2026-08-04; details in
   [Errors → HTTP 403 — plan block](errors.md#http-403--plan-block-code-227).
 - **Nonexistent subdomain** → HTTP `404` with an empty body (no JSON).
+- **Address outside the account's IP allowlist** → HTTP `403` with an empty
+  body, before the plan check and before authentication (verified behaviour, 2026-12-03). Only a `403` whose body carries code `227` is a plan block.
 - A correctly authenticated request that fails validation still returns HTTP 200
   with a JSON error code in the body — see [Errors](errors.md).
 

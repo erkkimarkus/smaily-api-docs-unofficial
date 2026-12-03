@@ -9,7 +9,10 @@ Smaily uses two distinct code systems. Don't confuse them:
    subscriber, describing the outcome of the *last email* sent to them. These are
    data, not request errors.
 
-Plus the transport-level **HTTP `429`** for rate limiting and **`401`** for bad auth.
+Plus the transport-level **HTTP `429`** for rate limiting, **`401`** for bad auth,
+**`403` with no body** for an address outside the account's IP allowlist, and the
+real HTTP statuses of the newer scripts (`templates.php`, `workflows.php`:
+`405`, `422`).
 
 ---
 
@@ -24,15 +27,15 @@ A successful write returns:
 | Code | Meaning | How to handle |
 |---|---|---|
 | **101** | OK — request was successful. | Success. Note: for batch writes this is a single aggregated `101`, not per-item — see [the batch gotcha](guides/gotchas.md#single-101-batch-response). |
-| **201** | Data must be posted with `POST` method. | You used `GET` for a write. Switch to `POST`. |
+| **201** | Data must be posted with `POST` method. | You used `GET` for a write. Switch to `POST`. `message/send.php` also answers `201` for a body over 64 MB. |
 | **203** | Invalid data submitted (parameter validation error). | Inspect your payload; e.g. malformed email in a `send` recipient list. Do not retry unchanged. |
-| **204** | Invalid email address provided (syntax error). | Fix/validate the email before retrying. |
+| **204** | Invalid email address provided (syntax error). | Fix/validate the email before retrying. Sent only for a single address the call cannot do without: a campaign's or A/B test's `from`/`reply_to`, and `unsubscribe.php`'s `email`. `contact.php` and `autoresponder.php` **skip** invalid addresses silently and answer `203` only when none is left. |
 | **206** | Could not find requested email address. | The subscriber doesn't exist. Expected on lookups for unknown contacts. |
 | **207** | Following fields are required (missing required fields). | Add the missing required parameters. The message lists which. |
 | **208** | Could not find list with ID (segment doesn't exist). | Verify the segment/list `id`. |
 | **209** | Could not load content from remote URL. | The `html` URL for a campaign wasn't publicly reachable. Check it returns 200. |
 | **210** | Invalid due date provided (empty or wrong format). | Use `YYYY-MM-DD HH:MM:SS` (Europe/Tallinn). |
-| **211** | Domain of From address is unverified. | Verify the sending domain in Smaily before launching. |
+| **211** | Domain of From address is unverified (`campaign.php`, `split.php`). On `message/send.php`, **not enough credit** (credit-plan accounts); an unverified From domain there answers `203`. | Verify the sending domain, or top up credit. |
 | **212** | Launch failed with error (campaign / A/B test error). | A general launch failure; check campaign config. |
 | **213** | Invalid win date provided (A/B test). | Fix the A/B-test win date. |
 | **214** | Invalid winning condition provided. | Use a supported A/B winning condition. |
@@ -43,10 +46,11 @@ A successful write returns:
 | **219** | Could not find list with ID (segment doesn't exist). | Same class as 208 — verify the `id`. |
 | **220** | Could not find statistics entry by email. | No stats for that recipient/campaign pair. |
 | **221** | Invalid autoresponder ID provided. | Check the automation workflow `id`. |
-| **223** | Missing start or end date (subscriber action log). | Provide `start_at`/`end_at` (or use `since_seq_id`). |
-| **224** | End date cannot be before start. | Swap/fix the date range. |
+| **223** | Missing start or end date (subscriber action log) — **never sent by the API**: `history.php` answers every validation failure as `203` "Invalid data submitted - …". | Read `203` and its message. |
+| **224** | End date cannot be before start — **never sent by the API** (see `223`). | Read `203` and its message. |
 | **225** | Database insert failed (internal server error). | Server-side. Safe to retry with backoff. |
 | **226** | Failed to download file from URL. | A referenced file/asset URL was unreachable. |
+| **400** / **500** / **503** | `contact.php` answers body code `400` "Bad request" to a `GET` with neither `email` nor `list`; `contact.php` and `autoresponder.php` answer `500` on an internal failure; `contact/forget.php` answers HTTP `503` + code `503` on a database lock timeout (safe to retry) and HTTP `500` + code `500` otherwise. | `503`: retry with backoff. |
 | **227** | A paid package is required. | The account's plan blocks API access entirely — see [HTTP 403 — plan block](#http-403--plan-block-code-227). Needs a plan change, not a request change. |
 
 > **Note**
@@ -61,7 +65,7 @@ A successful write returns:
   errors**. Fix the request; retrying unchanged won't help.
 - `206`, `208`, `215`, `216`, `219`, `220`, `221` → **not found**. Often expected
   (e.g. looking up a contact that doesn't exist yet).
-- `209`, `225`, `226` → **transient / server-side**. Retry with backoff.
+- `209`, `225`, `226`, `503` → **transient / server-side**. Retry with backoff.
 - `211`, `227` → **account/config**. Needs a human (verify domain / upgrade plan).
 
 ---
@@ -113,6 +117,28 @@ username/password and that the API user still exists. See
 > **Caveat**
 > You will never see a `401` from a plan-blocked (freemium) account — the
 > package check runs *before* authentication. See the next section.
+
+---
+
+## HTTP 403 with no body — IP allowlist
+
+> **Verified behaviour (2026-12-03)**
+
+An account can restrict API access to a list of IP addresses. A request from
+any other address answers **HTTP 403 with an empty body** — on every script,
+before the plan check and before authentication. So a `403` is a plan block
+only when its body carries code `227`; a body-less `403` means "call from an
+allowed address".
+
+---
+
+## HTTP 422 — newer scripts
+
+`templates.php` and `workflows.php` answer a bad parameter with **HTTP 422**
+and a body `{"code":203,"message":"Invalid data submitted - …"}`
+(`templates.php`: unknown `sort_by` or `sort_order`, a negative page;
+`workflows.php`: unknown `trigger_type`, a negative page), and any method but
+`GET` with **HTTP 405** and an `Allow: GET` header.
 
 ---
 
