@@ -308,7 +308,7 @@ scripts. See
 ## Merge tags don't re-resolve inside custom-field values {#nested-merge-tags}
 
 > **Gotcha**
-> Smaily templates use `{{...}}` merge tags — both custom fields
+> Smaily templates use `{{...}}` [merge tags](../reference/merge-tags.md) — both custom fields
 > (`{{rec_1_name}}`) and **system variables**. The system variable for the sending
 > campaign's ID is **`{{sys.campaign.id}}`**, which resolves to the real campaign
 > ID at send time (verified by the product owner). But a merge tag placed **inside
