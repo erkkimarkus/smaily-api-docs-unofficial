@@ -31,11 +31,11 @@ workflow's filters and delays** — it sends immediately.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `autoresponder_id` | int | Yes | Workflow ID whose template/message is sent. |
-| `to` | array | Yes | List of recipient email addresses. |
-| `from` | object | No | Sender: `{ "email": "...", "name": "..." }`. |
-| `reply_to` | object | No | Reply-To address object. |
-| `context` | object | No | Key-value variables for template personalization. **Shared across the whole `to` batch** — there is no per-recipient context; for individual personalization, make one call per recipient. **In practice there is no limit** on the number of keys or the size of `context` (verified by the product owner). |
+| `autoresponder_id` | int | Yes | Workflow ID whose template/message is sent. The workflow must be **enabled** and use the **form submitted** trigger, else `221`. |
+| `to` | array | Yes | List of recipient email addresses; duplicates are sent once. |
+| `from` | object | No | Sender: `{ "email": "...", "name": "..." }` — both required when `from` is sent; its domain must be verified (else `203`). Defaults to each message's own sender. |
+| `reply_to` | object | No | Reply-To: `{ "email": "..." }`. Defaults to the From address. |
+| `context` | object | No | Key-value variables for template personalization. Values are sent as text; a nested object or array becomes `""`. The key `sys` is reserved (`203`). **Shared across the whole `to` batch** — there is no per-recipient context; for individual personalization, make one call per recipient. **In practice there is no limit** on the number of keys or the size of `context` (verified by the product owner). |
 | `attachments` | array | No | Attachment objects: either `{ "content": <base64>, "filename": "..." }` **or** `{ "url": "https://...", "filename": "..." }` — one of `content`/`url` per attachment, not both. Max request body 64 MB. |
 
 ### Request
@@ -118,8 +118,17 @@ curl -X POST -u "${USERNAME}:${PASSWORD}" \
 
 ### Common codes
 
-`101` OK · `203` validation error (e.g. invalid recipient email) · `221` invalid
-autoresponder ID. See [Errors](../errors.md).
+`101` OK · `201` not a `POST`, or a body over 64 MB · `203` validation error —
+for invalid recipients the answer adds `fields.to`, a map from each bad
+address's index in `to` to the reason · `211` **not enough credit** (credit-plan
+accounts) · `221` invalid, disabled, or not form-submitted autoresponder ·
+`225` database failure (retry) · `226` an attachment `url` could not be
+downloaded. See [Errors](../errors.md).
+
+> **Note — recipients become contacts**
+> Verified behaviour (2026-12-03): each `to` address is written to the
+> account's contacts as subscribed before the message is queued. Whether this
+> re-subscribes a contact who had unsubscribed has not been verified.
 
 ---
 
@@ -143,8 +152,9 @@ complaints. Retention is the **last 30 days**.
 | Parameter | Required | Default | Description |
 |---|---|---|---|
 | One of `since_seq_id`, `message_id`, or `start_at`/`end_at` | Yes | — | Selects the window. |
-| `limit` | No | `10000` | Max records (capped at 10,000). |
-| `offset` | No | `0` | Page **number** (page `0` is records 1–10 000, page `1` is 10 001–20 000). **Cannot be combined with `since_seq_id`.** |
+| `limit` | No | `10000` | Max records; **more than 10,000 is an error** (`203`), not capped. |
+| `offset` | No | `0` | Page **number**; a page is `limit` records (with the default, page `0` is records 1–10 000). **Cannot be combined with `since_seq_id`.** |
+| `actions` | No | all | Comma-separated filter: `send`, `view`, `click`, `bounce`, `complaint` — the only five types this log holds. Any other value is an error (`203`). |
 
 ### Request
 
@@ -164,9 +174,14 @@ A JSON array of action objects:
 | `email` | Recipient. |
 | `campaign_id` | Associated campaign/workflow, if any. |
 | `section_id` | Workflow section (message step). |
-| `action` | `send`, `view`, `click`, `bounce`, `optout`, `complaint`, … |
+| `action` | `send`, `view`, `click`, `bounce` or `complaint` (no `optout` here). |
 | `value` | Contextual data (e.g. clicked URL, bounce code). |
-| `created_at` | RFC 3339 timestamp, e.g. `2026-01-10T14:47:42+03:00`. |
+| `created_at` | RFC 3339 with milliseconds, e.g. `2026-01-10T14:47:42.000+03:00`. |
+
+> **Note — date windows differ from the subscriber action log**
+> Here `end_at` is **exclusive** (the subscriber log includes it), rows are
+> selected by logging time and ordered by `created_at`. Every validation failure
+> answers code `203`.
 
 > **Incremental sync**
 > Pass `since_seq_id` = the highest `seq_id` you've already processed to fetch only
