@@ -67,6 +67,7 @@ All requests must use HTTPS. Plain HTTP is redirected and the request fails.
 - [Messages](reference/messages.md) — transactional `send`, message action log.
 - [Campaigns](reference/campaigns.md) — list, launch, statistics, unsubscribe a recipient.
 - [A/B tests](reference/ab-tests.md) — list, statistics, create (`split.php`); there is no winner.
+- [Templates](reference/templates.md) — list templates (`templates.php`).
 - [Action log](reference/action-log.md) — the pull-based engagement event stream.
 
 ### Guides

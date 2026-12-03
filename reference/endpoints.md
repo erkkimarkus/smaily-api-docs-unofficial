@@ -23,7 +23,7 @@ afternoon guessing script names.
 | `message/send.php` | `POST` | [Send message](messages.md#send-message) — transactional send of a workflow's message. |
 | `message/action/log.php` | `GET` | [Message action log](messages.md#message-action-log), keyed by `message_id`. |
 | `history.php` | `GET` | [Action log](action-log.md) — the pull-based engagement event stream. |
-| `templates.php` | `GET` | Templates (per the official docs; not covered in detail here). |
+| `templates.php` | `GET` | [List templates](templates.md) — sortable, paged by 1,000. |
 
 ---
 
