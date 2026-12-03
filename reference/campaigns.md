@@ -28,10 +28,17 @@ Returns campaigns (without `id`, this is the *list*; with `?id=N`, it's
 |---|---|---|
 | `status` | — | Filter by `DRAFT`, `PENDING`, `COMPLETED`, `CANCELLED`. Multiple via `status[]=`. |
 | `tags` | — | Filter by tags. Multiple via `tags[]=`. |
-| `sort_by` | `created_at` | Only `created_at` supported. |
-| `sort_order` | `ASC` | `ASC` or `DESC`. |
-| `limit` | — | Records per request. `0` = all. |
-| `page` | `0` | Page index (10,000 records per page). |
+| `sort_by` | `created_at` | `created_at` or `completed_at`. Any other value falls back to `created_at` silently. |
+| `sort_order` | `ASC` | `ASC` or `DESC` (any case). Default `ASC` = **oldest first**. |
+| `limit` | `0` | Records per page. `0` (or less) = **every campaign**; no upper cap. |
+| `page` | `1` | Page number, **1-based**: `0` and `1` both return the first page; page *n* holds records `limit×(n−1)+1` … `limit×n`. Used only when `limit` > 0. The list reads no `offset`. |
+
+`status` and `tags` take one value or several (`status[]=…`); an unknown
+`status` value is dropped silently. There is no secondary sort key, so campaigns
+created in the same second may swap places between pages.
+
+For the newest *N* campaigns:
+`?limit=N&page=1&sort_order=DESC`.
 
 ### Request
 
@@ -49,9 +56,9 @@ A JSON array of campaign objects:
 | `id` | Campaign identifier. |
 | `name` | Campaign name / subject. |
 | `template` | `{id, name, preview_url}`. Returns `"DELETED"` if the template was removed. |
-| `tags` | List of tags. |
+| `tags` | Array of tag names (a non-array answers `203`). Tags that do not exist are created. |
 | `created_at` | `YYYY-MM-DD HH:MM:SS`, Europe/Tallinn. |
-| `completed_at` | `null` unless `status` is `COMPLETED`. |
+| `completed_at` | An **empty string `""`** unless `status` is `COMPLETED` (not `null`). |
 | `status` | `DRAFT`, `PENDING`, `COMPLETED`, or `CANCELLED`. |
 
 ### What the list does not contain
@@ -91,7 +98,9 @@ Creates and (unless saved as draft) launches a campaign to one or more segments.
 | `from` | From email address (its domain must be verified — else code `211`). |
 | `list` | Segment ID, or array of segment IDs, to send to. |
 
-**Content source** — provide exactly one:
+**Content source** — provide one. If you send several, the first present in
+the order `template_id`, `html_raw`, `html` is used and the others are ignored
+silently:
 
 | Parameter | Description |
 |---|---|
@@ -107,7 +116,7 @@ Creates and (unless saved as draft) launches a campaign to one or more segments.
 | `reply_to` | Reply-To email address. |
 | `due` | Schedule time, `YYYY-MM-DD HH:MM:SS` (Europe/Tallinn). If omitted, sends immediately with a **5-minute grace period**. |
 | `tags` | List of tags. |
-| `save_as_draft` | `1` creates the campaign without launching. Default `0`. |
+| `save_as_draft` | `1` stores the campaign as a **draft** and queues nothing, whatever `due` says; a person launches it later in Smaily. Default `0`. |
 
 ### Request
 
@@ -143,9 +152,16 @@ The `id` is the new campaign — keep it to pull [statistics](#campaign-statisti
 
 ### Common codes
 
-`101` OK · `209` couldn't load `html` URL · `210` invalid `due` date · `211`
-unverified From domain · `212` launch failed · `208`/`219` segment not found. See
-[Errors](../errors.md).
+`101` OK · `204` invalid `from` or `reply_to` · `207` missing parameter ·
+`208` segment not found (also for the system segments *unsubscribed* and
+*unreachable*) · `209` `html` is not a valid URL · `210` invalid `due` (must be
+exactly `YYYY-MM-DD HH:MM:SS`) · `211` unverified From domain · `212` launch
+failed. See [Errors](../errors.md).
+
+> **Gotcha — a remote `html` that fails answers `212`, not `209`**
+> `209` is only for a value that is not a URL at all. A URL that answers
+> anything but `200` fails inside the launch as `212` "Launch failed with error
+> - Failed to fetch remote content with HTTP status code …".
 
 ---
 
@@ -163,8 +179,8 @@ Returns aggregate (and optionally per-recipient) stats for one campaign.
 |---|---|---|---|
 | `id` | Yes | — | Campaign ID. |
 | `detailed` | No | `0` | `1` includes per-recipient open/click data in `addresses`. |
-| `offset` | No | `0` | Page index (for `detailed`). |
-| `limit` | No | `10000` | Records per request (capped at 10,000). |
+| `offset` | No | `0` | Page index (for `detailed`), 0-based; a page is `limit` rows. Negative → code `203`. |
+| `limit` | No | `10000` | Rows per page, capped at 10,000 — but **`limit=0` returns every recipient** in one answer. |
 
 ### Request
 
@@ -177,13 +193,14 @@ curl -X GET -u "${USERNAME}:${PASSWORD}" \
 
 | Group | Fields |
 |---|---|
-| Metadata | `id`, `name`, `status`, `created_at`, `completed_at` |
+| Metadata | `name` (the subject), `status`, `created_at`, `completed_at` (`""` unless `COMPLETED`). **No `id`** — keep the one you asked with. |
+| Tracking | `google_analytics_tracking`: `{enabled, utm_campaign}` (`utm_campaign` is `null` when unset) |
 | Sender | `from`, `reply_to`, template details |
 | Delivery | `total_count`, `delivered_count`, `bounce_count` |
 | Engagement | `opened_count`, `opened_percent`, `click_count`, `unique_click_count`, `click_percent` |
 | Image opens | `view_count`, `unique_view_count`, `view_percent` |
 | Actions | `unsubscribe_count`, `complaint_count`, `forward_count` |
-| Detailed (`detailed=1`) | `addresses[]` — per-recipient opens, clicks, link-level tracking |
+| Detailed (`detailed=1`) | `addresses[]`, ordered by email: `email`, `sent_at`, `bounced_at`, `bounce_status`, `opens`, `clicks`, `links[] {href, visit_at, count}` |
 
 > **Note**
 > "Opens" here are **image/pixel opens** (`view_*`), distinct from `opened_*`.
@@ -204,8 +221,7 @@ curl -X GET -u "${USERNAME}:${PASSWORD}" \
 
 ### Common codes
 
-`215` invalid campaign ID · `216` campaign not found · `220` no statistics entry
-for the given recipient.
+`215` invalid campaign ID · `216` campaign not found · `203` negative `offset`.
 
 ---
 
@@ -222,7 +238,7 @@ Unsubscribes a single recipient, attributed to a specific campaign.
 | Parameter | Required | Description |
 |---|---|---|
 | `email` | Yes | Recipient's email address. |
-| `campaign_id` | Yes | The campaign ID (returned by [launch](#launch-a-campaign)). |
+| `campaign_id` | Yes | The campaign ID (returned by [launch](#launch-a-campaign)). The recipient must have been sent this campaign. |
 
 ### Request
 
@@ -238,6 +254,10 @@ curl -X POST -u "${USERNAME}:${PASSWORD}" \
 ```json
 { "code": 101, "message": "OK" }
 ```
+
+Codes: `204` invalid email · `220` the address has no statistics entry for
+this campaign, or is not a contact · `201` not a `POST`. A successful call
+fires the account's *subscriber opted out* automations.
 
 > **Note**
 > To stop mailing someone **without** campaign attribution, set
