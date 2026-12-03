@@ -7,6 +7,7 @@ Segments (called "lists" in the API) are saved, rule-based audiences. The
 | Operation | Method | Endpoint |
 |---|---|---|
 | [List segments](#list-segments) | `GET` | `/api/list.php` |
+| [Get a segment's rules](#get-a-segments-rules) | `GET` | `/api/list.php?id=...` |
 | [Create / update a segment](#create--update-a-segment) | `POST` | `/api/list.php` |
 | [List subscribers of a segment](#list-subscribers-of-a-segment) | `GET` | `/api/contact.php?list=...` |
 
@@ -23,7 +24,9 @@ Segments (called "lists" in the API) are saved, rule-based audiences. The
 GET /api/list.php
 ```
 
-Returns all segments, alphabetically sorted by `name`. No parameters required.
+Returns all segments in one answer — no paging. **System segments come first**
+(such as *All subscribers* and *Unsubscribed*), then the rest by `name`. Only the
+system segment *unreachable* is left out. No parameters.
 
 ### Request
 
@@ -49,6 +52,29 @@ curl -X GET -u "${USERNAME}:${PASSWORD}" \
 
 ---
 
+## Get a segment's rules
+
+```
+GET /api/list.php?id={segment_id}
+```
+
+Returns one segment with its rules:
+
+```json
+{ "id": 4, "name": "Women", "subscribers_count": 250,
+  "filter_type": "ALL", "filter_data": [["gender", ["Equal", "women"]]] }
+```
+
+An unknown id (or *unreachable*) answers **HTTP 404** with
+`{"error":"invalid_segment","description":"Could not find segment with ID - …"}`
+— not the usual HTTP 200 with a `code`.
+
+> **Note**
+> A rule's value is whatever was typed into the rule — it can hold an email
+> address or a name. Treat `filter_data` as possibly personal data.
+
+---
+
 ## Create / update a segment
 
 ```
@@ -61,7 +87,7 @@ Creates a segment, or updates one if you pass an existing `id`.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `id` | int | No | Segment ID. Include to **update** an existing segment; omit to **create**. |
+| `id` | int | No | Segment ID. Include to **update** an existing segment; omit to **create**. System segments cannot be updated (`219`). |
 | `name` | string | Yes | Segment name. |
 | `filter_type` | `ALL` \| `ANY` | Yes | Combine rules with AND (`ALL`) or OR (`ANY`). |
 | `filter_data` | array | Yes | Array of rules — see [rule structure](#rule-structure). |
@@ -94,7 +120,9 @@ Each rule is `[field, [operator, value]]`:
 
 > **Gotcha**
 > Using a field that doesn't exist returns code `217` ("Unknown column in filter
-> data"); using an unsupported operator returns `218`. Create the custom field
+> data"); using an unsupported operator returns `218`; `filter_type` other than
+> `ALL`/`ANY`, or a rule value that is not a string, returns `203`; a missing
+> `name`, `filter_type` or `filter_data` returns `207`. Create the custom field
 > (by writing it to at least one contact) before segmenting on it.
 
 ### Request (create)
