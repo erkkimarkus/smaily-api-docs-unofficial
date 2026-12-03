@@ -170,6 +170,8 @@ Observed behavior, all confirmed on the same account:
   outages (`5xx`). Retrying will not help; a human has to change the plan.
 - Endpoints confirmed: `autoresponder.php` (list), `contact.php` (read and
   `list=1`), `history.php` — i.e. reads are blocked too, not only sends.
+- Exception: the undocumented `segments.php` answers the same `403` with
+  `{"error":"paid_package_required",…}` instead of code `227`.
 - **No `WWW-Authenticate` and no `Retry-After` header** on these responses.
 - Note the HTTP status here is a real `403` — unlike validation errors, which
   arrive as body codes on HTTP 200.

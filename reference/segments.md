@@ -182,4 +182,22 @@ Returns a JSON array of subscriber objects, alphabetically by email, paginated i
 
 ---
 
+## The JSON segment API (`segments.php`, undocumented)
+
+> **Verified behaviour (2026-12-03)** — absent from Smaily's own pages.
+
+A newer script for the same segments, with real HTTP statuses. Every request
+— a `GET` too — must send `Content-Type: application/json`, else HTTP `415`.
+Failures answer `{"error": "…", "description": "…"}` instead of a `code`; the
+plan block answers HTTP `403` with `{"error":"paid_package_required",…}`, not
+code `227`.
+
+| Operation | Method | Endpoint | Notes |
+|---|---|---|---|
+| List segments | `GET` | `/api/segments.php` | `limit` (default and max 100; `0` returns all), `offset` = **row** offset. Ordered by `created_at`. Each item: `id`, `name`, `subscribers_count`, `filter_type`, `filter_data`, `created_at` (RFC 3339). |
+| Create / update | `POST` | `/api/segments.php` | Body as [`list.php`](#create--update-a-segment); answers HTTP `200` `{"id": …}`; validation failures HTTP `422`. |
+| **Delete** | `DELETE` | `/api/segments.php?id={id}` | Deletes a segment. System segments: HTTP `403`; unknown: `404`; no id: `400`. |
+
+---
+
 *Source: based on <https://smaily.com/help/api/segments/list-segments/>, <https://smaily.com/help/api/segments/create-or-update-a-segment/>, <https://smaily.com/help/api/segments/list-subscribers-of-a-segment/>, and <https://smaily.com/help/api/segments/list-segment-rules/>.*
