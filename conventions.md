@@ -102,20 +102,39 @@ patterns exist:
 
 ### Offset/page pagination (most list endpoints)
 
-`offset` (or `page`) is a **0-based page index**, not a record offset. The page
-size differs by endpoint:
+`offset` (or `page`) is a **page index**, not a record offset — and the page
+size is **the `limit` you send** (or that endpoint's default `limit` when you
+send none). Endpoints also differ on whether the first page is `0` or `1`:
 
-| Endpoint | Param | Page size | Notes |
-|---|---|---|---|
-| List subscribers of a segment | `offset` | 25,000 | `limit` capped at 25,000. `offset=0` → records 0–25,000; `offset=1` → 25,001–50,000. |
-| Campaign statistics (`detailed=1`) | `offset` | 10,000 | `limit` capped at 10,000. |
-| List campaigns | `page` | 10,000 | |
-| List automation workflows | `page` | depends on `limit` | `limit=0` returns all. |
-| List templates | `page` | 1,000 | `limit` capped at 1,000. |
+| Endpoint | Page param | First page | Default `limit` | Max `limit` | `limit=0` |
+|---|---|---|---|---|---|
+| List campaigns (`campaign.php`) | `page` | **`1`** (`0` is read as `1`) | `0` (all) | none | all campaigns |
+| List A/B tests (`split.php`) | **`offset`** | **`1`** (`0` is read as `1`) | `10000` | none | all A/B tests |
+| List automation workflows (`autoresponder.php`) | `page` | **`1`** (`0` is read as `1`) | `0` (all) | none | all workflows |
+| List workflows (`workflows.php`) | `page` | `0` | `1000` | `1000` | all workflows |
+| List templates (`templates.php`) | `page` | `0` | `1000` | `1000` | all templates |
+| List subscribers of a segment (`contact.php?list=`) | `offset` | `0` | `25000` | `25000` | `25000` |
+| Campaign statistics, `detailed=1` | `offset` | `0` | `10000` | `10000` | **every recipient** |
+| Action log (`history.php`), date window | `offset` | `0` | none (all rows) | `10000` | — (must be ≥ 1) |
+| Message action log | `offset` | `0` | `10000` | `10000` (more is an error) | — (must be ≥ 1) |
+| List segments (`list.php`) | — | — | no paging: always all | — | — |
 
 > **Gotcha**
 > `offset=1` does **not** mean "skip 1 record" — it means "page index 1," i.e.
-> skip one full page (10,000 or 25,000 records). This trips up almost everyone.
+> skip one full page of `limit` records. With `limit=100`, `offset=1` returns
+> records 101–200, not records 10,001–20,000.
+
+> **Gotcha — 1-based pages**
+> On `campaign.php`, `split.php` and `autoresponder.php`, `page=0` and `page=1`
+> return the **same** first page; the second page is `page=2`. A loop that starts
+> at `0` and adds 1 reads the first page twice.
+
+> **Note**
+> No list answers a total count or a next-page marker. A page shorter than
+> `limit` is the only sign that you reached the end.
+
+> **Verified behaviour (2026-12-03)** — page arithmetic, defaults and caps
+> above are what each script does, not what the official pages say.
 
 ### Cursor pagination (action logs)
 

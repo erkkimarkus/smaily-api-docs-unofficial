@@ -84,12 +84,12 @@ returns HTTP `429`. See [Conventions → rate limits](../conventions.md#rate-lim
 ## `offset` is a page index, not a row offset
 
 > **Gotcha**
-> On list endpoints, `offset`/`page` is a **0-based page index**, not a number of
-> records to skip. `offset=1` skips one *whole page* (10,000 or 25,000 records),
-> not one record.
+> On list endpoints, `offset`/`page` is a **page index**, not a number of
+> records to skip. `offset=1` skips one *whole page* — `limit` records — not
+> one record. And on `campaign.php`, `split.php` and `autoresponder.php` the
+> first page is `1` (`0` is read as `1`), while elsewhere it is `0`.
 
-Page sizes differ per endpoint (25,000 for segment subscribers, 10,000 for
-campaign stats/list, 1,000 for templates). See
+Page sizes are the `limit` you send; defaults and caps differ per endpoint. See
 [Conventions → pagination](../conventions.md#pagination).
 
 ---
