@@ -204,7 +204,7 @@ for full parameter detail.
 
 | Parameter | Required | Description |
 |---|---|---|
-| `autoresponder` | Yes | Workflow ID. Must be a workflow with a **"form submitted"** trigger. |
+| `autoresponder` | No | Workflow ID. Must be a workflow with a **"form submitted"** trigger. Without it the contacts are only upserted. |
 | `addresses` | Yes | Array of address objects: `{email, is_unsubscribed?, is_deleted?, ...customFields}`. |
 | `from` / `from_name` | No | *Deprecated* From overrides. |
 

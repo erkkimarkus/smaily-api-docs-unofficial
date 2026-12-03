@@ -29,14 +29,15 @@ fire a workflow.
 GET /api/autoresponder.php
 ```
 
-Returns the organization's automation workflows.
+Returns the organization's automation workflows, except cancelled ones.
+`activated_at` is when the workflow was last switched on.
 
 ### Parameters
 
 | Parameter | Default | Description |
 |---|---|---|
-| `limit` | — | Records per request. `0` = no limit (returns all). |
-| `page` | `0` | Page number; applies only when `limit` is set. |
+| `limit` | `0` | Records per page. `0` = no limit (returns all). |
+| `page` | `1` | Page number, **1-based** (`0` is read as `1`); applies only when `limit` is set. |
 | `status` | — | Filter by `ACTIVE` or `INACTIVE`. Supports multiple values. |
 | `sort_by` | `created_at` | Sort field (only `created_at` supported). |
 | `sort_order` | `ASC` | `ASC` or `DESC`. |
@@ -113,8 +114,8 @@ the workflow's templates can use it. The targeted workflow must use a
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `autoresponder` | int | Yes | Workflow ID (must have a "form submitted" trigger). |
-| `addresses` | array | Yes | Array of address objects (see below). |
+| `autoresponder` | int | No | Workflow ID (must have a "form submitted" trigger). Without it the call only upserts the contacts (and fires the triggers below). |
+| `addresses` | array | Yes | Array of address objects (see below). Invalid addresses are skipped; `203` when none is left. |
 | `force_opt_in` | bool | No | Defaults to `true`. When `true`, enrolling **opts the contact in** (sets `is_unsubscribed=0`) — so a previously unsubscribed contact is re-subscribed and receives the email. Set `false` to fire the workflow **without changing** the contact's subscription/consent status: an unsubscribed contact is not re-subscribed and is not mailed. Use `false` for consent-based (opt-in-only) sending. |
 | `from` | string | No | *Deprecated* — override default From address. |
 | `from_name` | string | No | *Deprecated* — override default From name. |
@@ -124,8 +125,8 @@ the workflow's templates can use it. The targeted workflow must use a
 | Field | Required | Description |
 |---|---|---|
 | `email` | Yes | Subscriber's email. |
-| `is_unsubscribed` | No | `0` / `1`. |
-| `is_deleted` | No | `0` / `1`. |
+| `is_unsubscribed` | No | Overridden: with `force_opt_in` true it is set to `0`; with `false` it is ignored. This call cannot unsubscribe anyone. |
+| `is_deleted` | No | Ignored — always `0`. This call cannot delete. |
 | *(any other key)* | No | Custom field, auto-created — effectively unlimited, see [Custom fields](subscribers.md#custom-fields). Available in the workflow's templates. |
 
 ### Request
@@ -145,6 +146,11 @@ curl -X POST -u "${USERNAME}:${PASSWORD}" \
 
 The `addresses` array echoes the enrolled emails.
 
+Besides the named workflow's "form submitted" trigger, the call fires the
+account's **"subscriber opted-in"** automations for contacts it created or
+re-subscribed, and **"subscriber modified"** automations for contacts whose
+data changed (verified behaviour, 2026-12-03).
+
 > **Trigger vs. Send message**
 > - **Trigger a workflow** (here) runs the *whole* workflow, including its filters
 >   and delays — use it to enroll someone into a sequence.
@@ -154,8 +160,9 @@ The `addresses` array echoes the enrolled emails.
 
 ### Common codes
 
-`101` OK · `204` invalid email · `221` invalid autoresponder ID · `207` missing
-required field. See [Errors](../errors.md).
+`101` OK · `203` no valid address · `207` `addresses` missing · `221` invalid
+autoresponder ID (not numeric, not found, or not "form submitted") · `500`
+internal failure. See [Errors](../errors.md).
 
 > **Verified (2026-07)** — three behaviors worth knowing before you build:
 > - **`221` also means "wrong trigger type"**: enrolling into an ACTIVE
@@ -191,7 +198,18 @@ Returns a JSON array of workflow objects:
 | `title` | Workflow name. |
 | `is_enabled` | Whether the workflow is turned on. |
 
-Shape: `[{id, trigger_type, title, is_enabled}]`.
+Shape: `[{id, trigger_type, title, is_enabled}]`, sorted by `title`; cancelled
+workflows are left out.
+
+| Parameter | Default | Description |
+|---|---|---|
+| `trigger_type` | — | Only workflows with this trigger: `form_submitted`, `subscriber_opted_in`, `subscriber_opted_out`, `subscription_modified`, … An unknown type answers HTTP `422`, code `203`. |
+| `is_enabled` | — | `1` only enabled, `0` only disabled. |
+| `limit` | `1000` | Records per page, capped at 1,000; `0` returns all. |
+| `page` | `0` | Page number, **0-based**. |
+
+Verified behaviour (2026-12-03). `GET` only — another method answers HTTP
+`405`.
 
 ### Why it matters: resolving a `campaign_id`
 
